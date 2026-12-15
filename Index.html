@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Brain Blitz by Akashoreki (Akash Bora)</title>
+<meta name="claude:search" content="Brain Blitz is a fast timed trivia quiz game. Players answer 10 random multiple-choice questions on science, maths and general knowledge, earning points for speed and streaks. It has a dark, colourful look and keeps a personal best score. Similar to a pub quiz or Kahoot-style game.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f5f4ff;--card:#fff;--text:#1d1b2e;--muted:#6b6880;--accent:#6c4cf5;--ok:#1fa463;--bad:#e5484d;--line:#dcd9f0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14122a;--card:#201d3d;--text:#f1efff;--muted:#a29fc4;--accent:#8f78ff;--ok:#3ccf87;--bad:#ff6b70;--line:#34305c}}
+:root[data-theme="dark"]{--bg:#14122a;--card:#201d3d;--text:#f1efff;--muted:#a29fc4;--accent:#8f78ff;--ok:#3ccf87;--bad:#ff6b70;--line:#34305c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;display:flex;justify-content:center}
+main{width:100%;max-width:480px;padding:20px 16px 32px}
+h1{font-size:2.2rem;margin:.4em 0 .1em;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+button{font:inherit;cursor:pointer}
+.primary{width:100%;padding:14px;border:0;border-radius:14px;background:var(--accent);color:#fff;font-weight:700;font-size:1.05rem}
+.top{display:flex;justify-content:space-between;color:var(--muted);font-size:.9rem;margin-bottom:8px}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:16px}
+.bar i{display:block;height:100%;width:100%;background:var(--accent);transition:width .1s linear}
+.tag{display:inline-block;font-size:.75rem;padding:3px 10px;border-radius:99px;background:var(--line);color:var(--muted);margin-bottom:10px}
+.q{font-size:1.25rem;font-weight:700;line-height:1.35;margin:0 0 16px}
+.opt{display:block;width:100%;text-align:left;padding:14px;margin-bottom:10px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);font-size:1rem}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--card))}
+.opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,var(--card))}
+.big{font-size:3.4rem;font-weight:800;margin:.1em 0;color:var(--accent)}
+.fb{min-height:1.4em;text-align:center;color:var(--muted);margin-top:4px}
+.hide{display:none}
+.credit{text-align:center;color:var(--muted);font-size:.85rem;margin-top:24px}
+.credit b{color:var(--accent)}
+.stats{display:flex;gap:10px;margin:14px 0}
+.stats div{flex:1;background:var(--bg);border-radius:12px;padding:10px;text-align:center}
+.stats b{display:block;font-size:1.3rem}
+</style>
+</head>
+<body>
+<main>
+<section id="start">
+<h1>Brain Blitz</h1>
+<p class="sub" style="margin-bottom:4px">by Akashoreki (Akash Bora)</p>
+<p class="sub">10 questions. Science, maths and general knowledge. Answer fast for bonus points.</p>
+<div class="card">
+<p style="margin-top:0">Each correct answer is worth 100 points, plus 5 per second left and 10 per streak.</p>
+<p id="best" class="sub"></p>
+<button class="primary" id="go">Start game</button>
+</div>
+</section>
+<section id="play" class="hide">
+<div class="top"><span id="prog"></span><span id="score"></span><span id="streak"></span></div>
+<div class="bar"><i id="fill"></i></div>
+<div class="card">
+<span class="tag" id="cat"></span>
+<p class="q" id="q"></p>
+<div id="opts"></div>
+<div class="fb" id="fb"></div>
+</div>
+</section>
+<section id="end" class="hide">
+<div class="card" style="text-align:center">
+<p class="sub" style="margin:0">Final score</p>
+<div class="big" id="final"></div>
+<p id="verdict" style="font-weight:700;margin:0"></p>
+<div class="stats"><div><b id="cor"></b>correct</div><div><b id="bst"></b>best streak</div></div>
+<p id="newbest" class="sub"></p>
+<button class="primary" id="again">Play again</button>
+</div>
+</section>
+<footer class="credit">Built by <b>Akashoreki</b> (Akash Bora)</footer>
+</main>
+<script>
+const POOL=[
+["Science","What is the chemical symbol for gold?",["Au","Ag","Go","Gd"],0],
+["Maths","What is 2 to the power of 10?",["512","1024","2048","1000"],1],
+["Science","What is the largest organ of the human body?",["Liver","Lungs","Skin","Small intestine"],2],
+["GK","What is the capital city of Australia?",["Sydney","Melbourne","Canberra","Perth"],2],
+["Maths","What is 15% of 240?",["30","32","36","40"],2],
+["Science","Roughly how fast does light travel in a vacuum?",["3,000 km/s","30,000 km/s","300,000 km/s","3,000,000 km/s"],2],
+["Science","Which element has atomic number 1?",["Helium","Hydrogen","Oxygen","Carbon"],1],
+["Maths","What is the smallest prime number?",["0","1","2","3"],2],
+["GK","Which is the longest river in the world by most measurements?",["Amazon","Nile","Yangtze","Mississippi"],1],
+["Science","Which planet is known as the Red Planet?",["Venus","Jupiter","Mars","Mercury"],2],
+["Maths","How many degrees are in the angles of a triangle combined?",["90","180","270","360"],1],
+["GK","Who painted the Mona Lisa?",["Michelangelo","Raphael","Van Gogh","Leonardo da Vinci"],3],
+["Science","What gas do plants absorb for photosynthesis?",["Oxygen","Nitrogen","Carbon dioxide","Hydrogen"],2],
+["Maths","What is the square root of 169?",["11","12","13","14"],2],
+["GK","How many continents are there?",["5","6","7","8"],2],
+["Science","What is the powerhouse of the cell?",["Nucleus","Mitochondria","Ribosome","Golgi body"],1],
+["GK","Which country has the most people living in it today?",["USA","Indonesia","India","China"],2],
+["Maths","What is 7 × 8?",["54","56","58","64"],1],
+["Science","What is the hardest natural substance?",["Gold","Quartz","Iron","Diamond"],3],
+["GK","In which year did humans first land on the Moon?",["1965","1969","1972","1975"],1]
+];
+const $=id=>document.getElementById(id);
+const T=15,N=10;
+let qs,i,score,streak,bestStreak,correct,timer,left,locked;
+function shuffle(a){a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
+function getBest(){try{return +localStorage.getItem("bb-best")||0}catch(e){return 0}}
+function setBest(v){try{localStorage.setItem("bb-best",v)}catch(e){}}
+function show(id){["start","play","end"].forEach(s=>$(s).classList.toggle("hide",s!==id))}
+function home(){const b=getBest();$("best").textContent=b?"Your best: "+b+" points":"";show("start")}
+function begin(){qs=shuffle(POOL).slice(0,N);i=0;score=0;streak=0;bestStreak=0;correct=0;show("play");ask()}
+function ask(){
+  locked=false;const [c,q,o,a]=qs[i];
+  const opts=shuffle(o.map((t,k)=>({t,ok:k===a})));
+  $("cat").textContent=c;$("q").textContent=q;$("fb").textContent="";
+  $("prog").textContent="Q "+(i+1)+"/"+N;$("score").textContent="Score "+score;
+  $("streak").textContent=streak>1?"🔥 "+streak:"";
+  const box=$("opts");box.innerHTML="";
+  opts.forEach(x=>{const b=document.createElement("button");b.className="opt";b.textContent=x.t;b.onclick=()=>pick(b,x.ok,box);box.appendChild(b);b._ok=x.ok});
+  left=T;tick();clearInterval(timer);
+  timer=setInterval(()=>{left-=.1;tick();if(left<=0){clearInterval(timer);pick(null,false,box)}},100);
+}
+function tick(){$("fill").style.width=Math.max(0,left/T*100)+"%"}
+function pick(btn,ok,box){
+  if(locked)return;locked=true;clearInterval(timer);
+  [...box.children].forEach(b=>{if(b._ok)b.classList.add("ok")});
+  if(ok){streak++;bestStreak=Math.max(bestStreak,streak);correct++;const pts=100+Math.round(left)*5+(streak-1)*10;score+=pts;$("fb").textContent="Correct! +"+pts}
+  else{streak=0;if(btn)btn.classList.add("bad");$("fb").textContent=btn?"Not quite.":"Time’s up!"}
+  $("score").textContent="Score "+score;
+  setTimeout(()=>{i++;i<N?ask():finish()},1300);
+}
+function finish(){
+  const b=getBest(),nb=score>b;if(nb)setBest(score);
+  $("final").textContent=score;$("cor").textContent=correct+"/"+N;$("bst").textContent=bestStreak;
+  $("verdict").textContent=correct>=9?"Genius!":correct>=7?"Sharp mind!":correct>=5?"Not bad!":"Keep practising!";
+  $("newbest").textContent=nb?"🎉 New personal best!":"Personal best: "+b;
+  show("end");
+}
+$("go").onclick=begin;$("again").onclick=begin;home();
+</script>
+</body>
+</html>
